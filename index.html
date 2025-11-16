@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Canvas AI Coding Environment</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            background: #1f2937;
+            color: white;
+            touch-action: none;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* Mobile-first responsive design */
+        .left-toolbar {
+            width: 60px;
+            background: #374151;
+            border-right: 1px solid #4b5563;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 5px;
+            overflow-y: auto;
+        }
+
+        .toolbar-btn {
+            width: 50px;
+            height: 50px;
+            border: none;
+            background: transparent;
+            color: #9ca3af;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 20px;
+        }
+
+        .toolbar-btn:hover,
+        .toolbar-btn.active {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-toolbar {
+            height: 60px;
+            background: #374151;
+            border-bottom: 1px solid #4b5563;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            overflow-x: auto;
+        }
+
+        .toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .select-input {
+            background: #4b5563;
+            border: 1px solid #6b7280;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .range-input {
+            width: 80px;
+        }
+
+        .color-input {
+            width: 40px;
+            height: 32px;
+            border: 1px solid #6b7280;
+            border-radius: 6px;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #main-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+        }
+
+        .canvas-overlay {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+        }
+
+        .bottom-panel {
+            height: auto;
+            min-height: 100px;
+            background: #374151;
+            border-top: 1px solid #4b5563;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-input-area {
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            align-items: end;
+        }
+
+        .chat-textarea {
+            flex: 1;
+            background: #4b5563;
+            border: 1px solid #6b7280;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            resize: none;
+            font-size: 14px;
+            min-height: 40px;
+            max-height: 120px;
+        }
+
+        .chat-textarea::placeholder {
+            color: #9ca3af;
+        }
+
+        .send-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            background: #2563eb;
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .messages-container {
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 0 15px;
+        }
+
+        .message {
+            margin-bottom: 12px;
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message-content {
+            display: inline-block;
+            max-width: 80%;
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .message.user .message-content {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: #4b5563;
+            color: white;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #9ca3af;
+            margin-top: 4px;
+        }
+
+        .code-block {
+            background: #1f2937;
+            border: 1px solid #4b5563;
+            border-radius: 6px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .code-header {
+            background: #374151;
+            padding: 8px 12px;
+            border-bottom: 1px solid #4b5563;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .code-content {
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            overflow-x: auto;
+            white-space: pre;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #4b5563;
+            border-radius: 12px;
+            font-size: 14px;
+            display: inline-block;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #6b7280;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .stats-panel {
+            padding: 10px 15px;
+            background: #1f2937;
+            border-top: 1px solid #4b5563;
+            display: flex;
+            justify-content: space-around;
+            font-size: 11px;
+        }
+
+        .stat-item {
+            text-align: center;
+            color: #9ca3af;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: white;
+        }
+
+        /* Touch-friendly improvements */
+        @media (max-width: 768px) {
+            .left-toolbar {
+                width: 50px;
+            }
+            
+            .toolbar-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 18px;
+            }
+            
+            .top-toolbar {
+                flex-wrap: wrap;
+                height: auto;
+                min-height: 60px;
+                padding: 8px 10px;
+            }
+            
+            .toolbar-group {
+                gap: 8px;
+            }
+            
+            .select-input {
+                font-size: 12px;
+                padding: 4px 8px;
+            }
+            
+            .range-input {
+                width: 60px;
+            }
+            
+            .color-input {
+                width: 35px;
+                height: 28px;
+            }
+        }
+
+        /* Hide scrollbars but keep functionality */
+        .messages-container::-webkit-scrollbar,
+        .left-toolbar::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .messages-container::-webkit-scrollbar-track,
+        .left-toolbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb,
+        .left-toolbar::-webkit-scrollbar-thumb {
+            background: #6b7280;
+            border-radius: 3px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Left Toolbar -->
+        <div class="left-toolbar">
+            <button class="toolbar-btn active" data-mode="chat" title="Chat Mode">💬</button>
+            <button class="toolbar-btn" data-mode="whiteboard" title="Whiteboard">🎨</button>
+            <button class="toolbar-btn" data-mode="flowchart" title="Flowchart">📊</button>
+            <button class="toolbar-btn" data-mode="mindmap" title="Mind Map">🧠</button>
+            
+            <div style="width: 30px; height: 1px; background: #6b7280; margin: 10px 0;"></div>
+            
+            <button class="toolbar-btn active" data-tool="pen" title="Pen">✏️</button>
+            <button class="toolbar-btn" data-tool="rectangle" title="Rectangle">⬛</button>
+            <button class="toolbar-btn" data-tool="circle" title="Circle">⚪</button>
+            <button class="toolbar-btn" data-tool="arrow" title="Arrow">➡️</button>
+            <button class="toolbar-btn" data-tool="text" title="Text">📝</button>
+            <button class="toolbar-btn" data-tool="move" title="Move">🔄</button>
+        </div>
+
+        <!-- Main Area -->
+        <div class="main-area">
+            <!-- Top Toolbar -->
+            <div class="top-toolbar">
+                <div class="toolbar-group">
+                    <select class="select-input" id="language-select">
+                        <option value="javascript">JavaScript</option>
+                        <option value="python">Python</option>
+                        <option value="java">Java</option>
+                        <option value="cpp">C++</option>
+                        <option value="html">HTML</option>
+                        <option value="css">CSS</option>
+                        <option value="react">React</option>
+                    </select>
+                    
+                    <span style="font-size: 12px; color: #9ca3af;">Brush:</span>
+                    <input type="range" class="range-input" id="brush-size" min="1" max="20" value="3">
+                    <input type="color" class="color-input" id="brush-color" value="#3b82f6">
+                </div>
+                
+                <div class="toolbar-group">
+                    <button class="toolbar-btn" id="grid-toggle" title="Grid">⚏</button>
+                    <button class="toolbar-btn" id="zoom-out" title="Zoom Out">🔍-</button>
+                    <span id="zoom-display" style="font-size: 12px; color: #9ca3af;">100%</span>
+                    <button class="toolbar-btn" id="zoom-in" title="Zoom In">🔍+</button>
+                    <button class="toolbar-btn" id="reset-view" title="Reset">↺</button>
+                    <button class="toolbar-btn" id="clear-canvas" title="Clear">🗑️</button>
+                    <button class="toolbar-btn" id="export-canvas" title="Export">💾</button>
+                </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="canvas-container">
+                <canvas id="main-canvas"></canvas>
+                <div class="canvas-overlay">
+                    <span id="mode-display">Chat Mode</span>
+                </div>
+            </div>
+
+            <!-- Bottom Panel -->
+            <div class="bottom-panel">
+                <!-- Messages -->
+                <div class="messages-container" id="messages-container"></div>
+                
+                <!-- Chat Input -->
+                <div class="chat-input-area">
+                    <textarea 
+                        class="chat-textarea" 
+                        id="chat-input" 
+                        placeholder="Ask about your canvas or request code help..."
+                        rows="1"
+                    ></textarea>
+                    <button class="send-btn" id="send-btn">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22,2 15,21 11,13 3,9"></polygon>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Stats Panel -->
+                <div class="stats-panel">
+                    <div class="stat-item">
+                        <div class="stat-value" id="objects-count">0</div>
+                        <div>Objects</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="messages-count">0</div>
+                        <div>Messages</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="mode-stat">Chat</div>
+                        <div>Mode</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="tool-stat">Pen</div>
+                        <div>Tool</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentMode = 'chat';
+        let selectedTool = 'pen';
+        let isDrawing = false;
+        let lastPoint = { x: 0, y: 0 };
+        let canvasObjects = [];
+        let messages = [];
+        let zoom = 1;
+        let pan = { x: 0, y: 0 };
+        let showGrid = true;
+        let brushSize = 3;
+        let brushColor = '#3b82f6';
+        let isLoading = false;
+
+        // Canvas setup
+        const canvas = document.getElementById('main-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Initialize
+        function init() {
+            resizeCanvas();
+            setupEventListeners();
+            drawCanvas();
+            updateStats();
+        }
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            drawCanvas();
+        }
+
+        function setupEventListeners() {
+            // Window resize
+            window.addEventListener('resize', resizeCanvas);
+
+            // Mode buttons
+            document.querySelectorAll('[data-mode]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    currentMode = e.target.dataset.mode;
+                    updateActiveMode();
+                    drawCanvas();
+                });
+            });
+
+            // Tool buttons
+            document.querySelectorAll('[data-tool]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    selectedTool = e.target.dataset.tool;
+                    updateActiveTool();
+                    updateStats();
+                });
+            });
+
+            // Controls
+            document.getElementById('brush-size').addEventListener('input', (e) => {
+                brushSize = parseInt(e.target.value);
+            });
+
+            document.getElementById('brush-color').addEventListener('input', (e) => {
+                brushColor = e.target.value;
+            });
+
+            document.getElementById('grid-toggle').addEventListener('click', () => {
+                showGrid = !showGrid;
+                drawCanvas();
+            });
+
+            document.getElementById('zoom-in').addEventListener('click', () => {
+                zoom = Math.min(zoom * 1.2, 3);
+                updateZoomDisplay();
+                drawCanvas();
+            });
+
+            document.getElementById('zoom-out').addEventListener('click', () => {
+                zoom = Math.max(zoom / 1.2, 0.3);
+                updateZoomDisplay();
+                drawCanvas();
+            });
+
+            document.getElementById('reset-view').addEventListener('click', () => {
+                zoom = 1;
+                pan = { x: 0, y: 0 };
+                updateZoomDisplay();
+                drawCanvas();
+            });
+
+            document.getElementById('clear-canvas').addEventListener('click', () => {
+                if (confirm('Clear all canvas objects?')) {
+                    canvasObjects = [];
+                    drawCanvas();
+                    updateStats();
+                }
+            });
+
+            document.getElementById('export-canvas').addEventListener('click', exportCanvas);
+
+            // Canvas events
+            canvas.addEventListener('mousedown', handleStart);
+            canvas.addEventListener('mousemove', handleMove);
+            canvas.addEventListener('mouseup', handleEnd);
+            canvas.addEventListener('mouseleave', handleEnd);
+
+            // Touch events for mobile
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const mouseEvent = new MouseEvent('mousedown', {
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+                canvas.dispatchEvent(mouseEvent);
+            });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const mouseEvent = new MouseEvent('mousemove', {
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+                canvas.dispatchEvent(mouseEvent);
+            });
+
+            canvas.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                const mouseEvent = new MouseEvent('mouseup', {});
+                canvas.dispatchEvent(mouseEvent);
+            });
+
+            // Chat
+            document.getElementById('send-btn').addEventListener('click', sendMessage);
+            document.getElementById('chat-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    sendMessage();
+                }
+            });
+
+            // Auto-resize textarea
+            document.getElementById('chat-input').addEventListener('input', (e) => {
+                e.target.style.height = 'auto';
+                e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+            });
+        }
+
+        function getCanvasCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: (e.clientX - rect.left - pan.x * zoom) / zoom,
+                y: (e.clientY - rect.top - pan.y * zoom) / zoom
+            };
+        }
+
+        function handleStart(e) {
+            if (currentMode === 'chat') return;
+
+            const coords = getCanvasCoordinates(e);
+            isDrawing = true;
+            lastPoint = coords;
+
+            if (selectedTool === 'pen') {
+                const newPath = {
+                    id: Date.now(),
+                    type: 'path',
+                    points: [coords],
+                    color: brushColor,
+                    strokeWidth: brushSize
+                };
+                canvasObjects.push(newPath);
+            }
+        }
+
+        function handleMove(e) {
+            if (!isDrawing || currentMode === 'chat') return;
+
+            const coords = getCanvasCoordinates(e);
+
+            if (selectedTool === 'pen') {
+                const lastObject = canvasObjects[canvasObjects.length - 1];
+                if (lastObject && lastObject.type === 'path') {
+                    lastObject.points.push(coords);
+                    drawCanvas();
+                }
+            }
+
+            lastPoint = coords;
+        }
+
+        function handleEnd(e) {
+            if (!isDrawing || currentMode === 'chat') return;
+
+            const coords = getCanvasCoordinates(e);
+            isDrawing = false;
+
+            if (selectedTool !== 'pen') {
+                const newObject = createShape(selectedTool, lastPoint, coords);
+                if (newObject) {
+                    canvasObjects.push(newObject);
+                    drawCanvas();
+                }
+            }
+
+            updateStats();
+        }
+
+        function createShape(tool, start, end) {
+            const baseObject = {
+                id: Date.now(),
+                color: brushColor,
+                strokeWidth: brushSize
+            };
+
+            switch (tool) {
+                case 'rectangle':
+                    return {
+                        ...baseObject,
+                        type: 'rectangle',
+                        x: Math.min(start.x, end.x),
+                        y: Math.min(start.y, end.y),
+                        width: Math.abs(end.x - start.x),
+                        height: Math.abs(end.y - start.y),
+                        filled: false
+                    };
+
+                case 'circle':
+                    const radius = Math.sqrt(Math.pow(end.x - start.x, 2) + Math.pow(end.y - start.y, 2));
+                    return {
+                        ...baseObject,
+                        type: 'circle',
+                        x: start.x,
+                        y: start.y,
+                        radius,
+                        filled: false
+                    };
+
+                case 'arrow':
+                    return {
+                        ...baseObject,
+                        type: 'arrow',
+                        startX: start.x,
+                        startY: start.y,
+                        endX: end.x,
+                        endY: end.y
+                    };
+
+                default:
+                    return null;
+            }
+        }
+
+        function drawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Background
+            ctx.fillStyle = '#1f2937';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Grid
+            if (showGrid) {
+                drawGrid();
+            }
+
+            // Apply zoom and pan
+            ctx.save();
+            ctx.scale(zoom, zoom);
+            ctx.translate(pan.x, pan.y);
+
+            // Draw objects
+            canvasObjects.forEach(obj => {
+                drawObject(obj);
+            });
+
+            // Mode-specific drawings
+            if (currentMode === 'chat') {
+                drawChatBubbles();
+            } else if (currentMode === 'flowchart') {
+                drawFlowchartElements();
+            }
+
+            ctx.restore();
+        }
+
+        function drawGrid() {
+            const gridSize = 20 * zoom;
+            
+            ctx.strokeStyle = '#374151';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+
+            for (let x = (pan.x * zoom) % gridSize; x < canvas.width; x += gridSize) {
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+            }
+
+            for (let y = (pan.y * zoom) % gridSize; y < canvas.height; y += gridSize) {
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+            }
+
+            ctx.stroke();
+        }
+
+        function drawObject(obj) {
+            ctx.strokeStyle = obj.color || brushColor;
+            ctx.fillStyle = obj.color || brushColor;
+            ctx.lineWidth = obj.strokeWidth || brushSize;
+
+            switch (obj.type) {
+                case 'rectangle':
+                    if (obj.filled) {
+                        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+                    } else {
+                        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+                    }
+                    break;
+
+                case 'circle':
+                    ctx.beginPath();
+                    ctx.arc(obj.x, obj.y, obj.radius, 0, 2 * Math.PI);
+                    if (obj.filled) {
+                        ctx.fill();
+                    } else {
+                        ctx.stroke();
+                    }
+                    break;
+
+                case 'path':
+                    if (obj.points && obj.points.length > 1) {
+                        ctx.beginPath();
+                        ctx.moveTo(obj.points[0].x, obj.points[0].y);
+                        for (let i = 1; i < obj.points.length; i++) {
+                            ctx.lineTo(obj.points[i].x, obj.points[i].y);
+                        }
+                        ctx.stroke();
+                    }
+                    break;
+
+                case 'arrow':
+                    drawArrow(obj.startX, obj.startY, obj.endX, obj.endY);
+                    break;
+            }
+        }
+
+        function drawArrow(fromX, fromY, toX, toY) {
+            const headLength = 10;
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+
+            // Draw line
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+
+            // Draw arrowhead
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLength * Math.cos(angle - Math.PI / 6), toY - headLength * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLength * Math.cos(angle + Math.PI / 6), toY - headLength * Math.sin(angle + Math.PI / 6));
+            ctx.stroke();
+        }
+
+        function drawChatBubbles() {
+            let y = 50;
+            messages.slice(-3).forEach((message, index) => {
+                const isUser = message.role === 'user';
+                const x = isUser ? canvas.width / zoom - 300 - pan.x : 50 - pan.x;
+                const maxWidth = 250;
+
+                // Draw bubble background
+                ctx.fillStyle = isUser ? '#3b82f6' : '#374151';
+                const bubbleHeight = 60;
+                drawRoundedRect(x, y - pan.y, maxWidth, bubbleHeight, 10);
+
+                // Draw text
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '14px Arial';
+                wrapText(message.content, x + 10, y + 25 - pan.y, maxWidth - 20, 16);
+
+                y += bubbleHeight + 20;
+            });
+        }
+
+        function drawFlowchartElements() {
+            const elements = [
+                { type: 'start', x: 200, y: 50, text: 'Start' },
+                { type: 'process', x: 200, y: 150, text: 'Process Data' },
+                { type: 'decision', x: 200, y: 250, text: 'Valid?' },
+                { type: 'end', x: 200, y: 350, text: 'End' }
+            ];
+
+            elements.forEach(element => {
+                drawFlowchartElement(element);
+            });
+
+            // Draw connections
+            ctx.strokeStyle = '#60a5fa';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < elements.length - 1; i++) {
+                drawArrow(elements[i].x, elements[i].y + 25, elements[i + 1].x, elements[i + 1].y - 25);
+            }
+        }
+
+        function drawFlowchartElement(element) {
+            const { x, y, type, text } = element;
+
+            ctx.fillStyle = '#1f2937';
+            ctx.strokeStyle = '#60a5fa';
+            ctx.lineWidth = 2;
+
+            switch (type) {
+                case 'start':
+                case 'end':
+                    ctx.beginPath();
+                    ctx.ellipse(x, y, 80, 25, 0, 0, 2 * Math.PI);
+                    ctx.fill();
+                    ctx.stroke();
+                    break;
+
+                case 'process':
+                    ctx.fillRect(x - 80, y - 25, 160, 50);
+                    ctx.strokeRect(x - 80, y - 25, 160, 50);
+                    break;
+
+                case 'decision':
+                    ctx.beginPath();
+                    ctx.moveTo(x, y - 25);
+                    ctx.lineTo(x + 80, y);
+                    ctx.lineTo(x, y + 25);
+                    ctx.lineTo(x - 80, y);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    break;
+            }
+
+            // Draw text
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(text, x, y + 5);
+            ctx.textAlign = 'left';
+        }
+
+        function drawRoundedRect(x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function wrapText(text, x, y, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+            let currentY = y;
+
+            for (let i = 0; i < words.length; i++) {
+                const testLine = line + words[i] + ' ';
+                const metrics = ctx.measureText(testLine);
+                const testWidth = metrics.width;
+
+                if (testWidth > maxWidth && i > 0) {
+                    ctx.fillText(line, x, currentY);
+                    line = words[i] + ' ';
+                    currentY += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line, x, currentY);
+        }
+
+        function updateActiveMode() {
+            document.querySelectorAll('[data-mode]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === currentMode);
+            });
+            document.getElementById('mode-display').textContent = currentMode.charAt(0).toUpperCase() + currentMode.slice(1) + ' Mode';
+            document.getElementById('mode-stat').textContent = currentMode.charAt(0).toUpperCase() + currentMode.slice(1);
+        }
+
+        function updateActiveTool() {
+            document.querySelectorAll('[data-tool]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tool === selectedTool);
+            });
+            document.getElementById('tool-stat').textContent = selectedTool.charAt(0).toUpperCase() + selectedTool.slice(1);
+        }
+
+        function updateZoomDisplay() {
+            document.getElementById('zoom-display').textContent = Math.round(zoom * 100) + '%';
+        }
+
+        function updateStats() {
+            document.getElementById('objects-count').textContent = canvasObjects.length;
+            document.getElementById('messages-count').textContent = messages.length;
+        }
+
+        function exportCanvas() {
+            const link = document.createElement('a');
+            link.download = `canvas-${Date.now()}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const messageText = input.value.trim();
+            
+            if (!messageText || isLoading) return;
+
+            input.value = '';
+            input.style.height = 'auto';
+            isLoading = true;
+            document.getElementById('send-btn').disabled = true;
+
+            // Add user message
+            addMessage('user', messageText);
+            
+            // Show loading
+            showLoading();
+
+            try {
+                // Simulate AI response
+                const response = await simulateAIResponse(messageText);
+                removeLoading();
+                addMessage('assistant', response.content, response.code);
+            } catch (error) {
+                removeLoading();
+                addMessage('assistant', 'Sorry, I encountered an error. Please try again.');
+            } finally {
+                isLoading = false;
+                document.getElementById('send-btn').disabled = false;
+            }
+        }
+
+        function addMessage(role, content, code = null) {
+            const message = {
+                id: Date.now(),
+                role,
+                content,
+                code,
+                timestamp: new Date(),
+                canvasSnapshot: [...canvasObjects]
+            };
+
+            messages.push(message);
+            renderMessage(message);
+            scrollToBottom();
+            updateStats();
+
+            // Update canvas if chat mode to show bubbles
+            if (currentMode === 'chat') {
+                drawCanvas();
+            }
+        }
+
+        function renderMessage(message) {
+            const container = document.getElementById('messages-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${message.role}`;
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    ${escapeHtml(message.content)}
+                    ${message.code ? `
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span>${message.language || 'Code'}</span>
+                                <button onclick="copyCode('${message.id}')" style="background: none; border: none; color: #9ca3af; cursor: pointer;">📋</button>
+                            </div>
+                            <div class="code-content" id="code-${message.id}">${escapeHtml(message.code)}</div>
+                        </div>
+                    ` : ''}
+                </div>
+                <div class="message-time ${message.role}">
+                    ${new Date(message.timestamp).toLocaleTimeString()}
+                </div>
+            `;
+            container.appendChild(messageDiv);
+        }
+
+        function showLoading() {
+            const container = document.getElementById('messages-container');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message assistant';
+            loadingDiv.id = 'loading-message';
+            loadingDiv.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <span>Analyzing canvas and generating response...</span>
+                </div>
+            `;
+            container.appendChild(loadingDiv);
+            scrollToBottom();
+        }
+
+        function removeLoading() {
+            const loadingDiv = document.getElementById('loading-message');
+            if (loadingDiv) {
+                loadingDiv.remove();
+            }
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('messages-container');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function simulateAIResponse(prompt) {
+            await new Promise(resolve => setTimeout(resolve, 1500 + Math.random() * 1000));
+            
+            const responses = [
+                {
+                    content: "I can see you're working on a " + currentMode + " design! Here's a code implementation based on your canvas:",
+                    code: `// Canvas-based ${currentMode} implementation
+function ${currentMode}Processor() {
+    const canvas = document.getElementById('main-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Process canvas objects: ${canvasObjects.length} items
+    const objects = ${JSON.stringify(canvasObjects.slice(0, 2), null, 2)};
+    
+    function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        objects.forEach(obj => {
+            switch(obj.type) {
+                case 'rectangle':
+                    ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+                    break;
+                case 'circle':
+                    ctx.beginPath();
+                    ctx.arc(obj.x, obj.y, obj.radius, 0, 2 * Math.PI);
+                    ctx.stroke();
+                    break;
+                case 'path':
+                    if (obj.points.length > 1) {
+                        ctx.beginPath();
+                        ctx.moveTo(obj.points[0].x, obj.points[0].y);
+                        obj.points.forEach(point => ctx.lineTo(point.x, point.y));
+                        ctx.stroke();
+                    }
+                    break;
+            }
+        });
+    }
+    
+    return { render, objects };
+}`
+                },
+                {
+                    content: "Great question! Based on your " + selectedTool + " tool usage, here's how to implement this functionality:",
+                    code: `// Interactive ${selectedTool} tool implementation
+class ${selectedTool.charAt(0).toUpperCase() + selectedTool.slice(1)}Tool {
+    constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.isDrawing = false;
+        this.strokeStyle = '${brushColor}';
+        this.lineWidth = ${brushSize};
+    }
+    
+    handleStart(e) {
+        this.isDrawing = true;
+        const coords = this.getCoordinates(e);
+        
+        if ('${selectedTool}' === 'pen') {
+            this.ctx.beginPath();
+            this.ctx.moveTo(coords.x, coords.y);
+        }
+        
+        this.lastPoint = coords;
+    }
+    
+    handleMove(e) {
+        if (!this.isDrawing) return;
+        
+        const coords = this.getCoordinates(e);
+        this.ctx.strokeStyle = this.strokeStyle;
+        this.ctx.lineWidth = this.lineWidth;
+        this.ctx.lineCap = 'round';
+        
+        if ('${selectedTool}' === 'pen') {
+            this.ctx.lineTo(coords.x, coords.y);
+            this.ctx.stroke();
+        }
+    }
+    
+    handleEnd(e) {
+        this.isDrawing = false;
+        this.ctx.beginPath();
+    }
+    
+    getCoordinates(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        return {
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top
+        };
+    }
+}`
+                },
+                {
+                    content: "I notice you have " + canvasObjects.length + " objects on your canvas. Here's an algorithm to process them efficiently:",
+                    code: `// Efficient canvas object processing
+class CanvasObjectManager {
+    constructor() {
+        this.objects = [];
+        this.selectedObjects = [];
+    }
+    
+    addObject(object) {
+        object.id = this.generateId();
+        object.timestamp = Date.now();
+        this.objects.push(object);
+        return object;
+    }
+    
+    findObjectsInRegion(x, y, width, height) {
+        return this.objects.filter(obj => {
+            switch(obj.type) {
+                case 'rectangle':
+                    return this.rectangleIntersects(obj, x, y, width, height);
+                case 'circle':
+                    return this.circleIntersects(obj, x, y, width, height);
+                case 'path':
+                    return this.pathIntersects(obj, x, y, width, height);
+                default:
+                    return false;
+            }
+        });
+    }
+    
+    rectangleIntersects(rect, x, y, w, h) {
+        return !(rect.x > x + w || 
+                rect.x + rect.width < x || 
+                rect.y > y + h || 
+                rect.y + rect.height < y);
+    }
+    
+    circleIntersects(circle, x, y, w, h) {
+        const closestX = Math.max(x, Math.min(circle.x, x + w));
+        const closestY = Math.max(y, Math.min(circle.y, y + h));
+        const distance = Math.sqrt(Math.pow(circle.x - closestX, 2) + Math.pow(circle.y - closestY, 2));
+        return distance <= circle.radius;
+    }
+    
+    pathIntersects(path, x, y, w, h) {
+        return path.points.some(point => 
+            point.x >= x && point.x <= x + w && 
+            point.y >= y && point.y <= y + h
+        );
+    }
+    
+    generateId() {
+        return Math.random().toString(36).substr(2, 9);
+    }
+    
+    exportToJSON() {
+        return JSON.stringify({
+            objects: this.objects,
+            metadata: {
+                totalObjects: this.objects.length,
+                createdAt: new Date().toISOString(),
+                canvasMode: '${currentMode}'
+            }
+        }, null, 2);
+    }
+}`
+                }
+            ];
+            
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        function copyCode(messageId) {
+            const codeElement = document.getElementById(`code-${messageId}`);
+            if (codeElement) {
+                const textArea = document.createElement('textarea');
+                textArea.value = codeElement.textContent;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                // Show feedback
+                alert('Code copied to clipboard!');
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Prevent zoom on double tap for iOS
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        // Prevent context menu on long press
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+        });
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', init);
+
+        // Add some sample messages for demo
+        setTimeout(() => {
+            addMessage('assistant', 'Welcome to the Canvas AI Coding Environment! 🎨✨\n\nI can help you with:\n• Converting drawings to code\n• Algorithm visualization\n• Flowchart implementation\n• Code debugging and optimization\n\nTry drawing something or ask me a coding question!');
+        }, 1000);
+    </script>
+</body>
+</html>
